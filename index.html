@@ -394,6 +394,7 @@ html[lang=en] .mbox h2{font-family:Fredoka,sans-serif;font-weight:700}
 </div>
 <script>
 {
+const bootGame=()=>{
 const $=s=>document.querySelector(s);
 const stage=$('#stage'),actor=$('#actor'),flipEl=$('#flip'),eggL=$('#eggL'),sign=$('#sign'),hint=$('#hint'),stampEl=$('#stamp'),flash=$('#flash'),rays=$('#rays'),nm=$('#nm');
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1743,6 +1744,20 @@ function start(d){
  const td=today();if(CARE.daily!==td){const first=!CARE.daily;CARE.daily=td;if(!first){CARE.fish+=5;setTimeout(()=>{toast(L.gift(5));updCare()},900)}saveCare()}
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+};
+/* 11i.xyz runs the page in a sandboxed frame where localStorage lives only in memory;
+   pull the cloud copy of our saves back in before the game reads them. */
+const host=window.iuiu;
+if(host&&window.parent!==window&&typeof host.loadProgress==='function'){
+ let booted=false;const go=()=>{if(!booted){booted=true;bootGame()}};
+ setTimeout(go,4000);
+ const asObj=v=>{if(typeof v==='string'){try{v=JSON.parse(v)}catch(e){return null}}return v&&typeof v==='object'?v:null};
+ host.loadProgress('local_storage').then(d=>{
+  if(booted)return;d=asObj(d);if(!d)return;
+  const o=[d,d.data,d.value,d.payload].map(asObj).find(v=>v&&Object.keys(v).some(k=>k.startsWith('pel-')));
+  if(o)for(const k of Object.keys(o))if(k.startsWith('pel-')&&typeof o[k]==='string'){try{if(localStorage.getItem(k)==null)localStorage.setItem(k,o[k])}catch(e){}}
+ }).catch(()=>{}).finally(go);
+}else bootGame();
 }
 </script>
 </body>
